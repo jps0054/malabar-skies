@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Malabar Skies</title>
+<meta name="claude:search" content="A 3D flight and combat simulator set over Kochi and the Kerala coast, built on real elevation and street data. The player flies a Su-30MKI or Tejas from CIAL, INS Garuda, Calicut, Kannur or the carrier INS Vikrant, lands, and fights fictional raider boats and jets with BrahMos, Astra and Agni. Also a fighter jet game or carrier landing simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Malabar Skies"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0f4a55">
+<style>@font-face{font-family:'Saira Semi Condensed';font-weight:400;src:url(fonts/semi-400.woff2)}@font-face{font-family:'Saira Semi Condensed';font-weight:500;src:url(fonts/semi-500.woff2)}@font-face{font-family:'Saira Semi Condensed';font-weight:600;src:url(fonts/semi-600.woff2)}@font-face{font-family:'Saira Semi Condensed';font-weight:700;src:url(fonts/semi-700.woff2)}@font-face{font-family:'Saira Condensed';font-weight:800;src:url(fonts/cond-800.woff2)}</style>
+<style>
+:root{color-scheme:light;--ink:#10302f;--sea:#0f4a55;--paper:#f6f4ec;--hot:#e2502c;--line:#cbd0c4;--soft:#4d6663}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--sea);color:var(--ink);font:16px/1.45 "Saira Semi Condensed",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#gl,#hud{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}#hud{pointer-events:none}
+h1,h2{font-family:"Saira Condensed","Saira Semi Condensed",sans-serif;font-weight:800;line-height:1;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.cta{background:var(--hot);color:#fff;border:0;border-radius:4px;min-height:52px;padding:0 28px;font-size:20px;font-weight:700}.cta:hover{background:#c94020}.sec{background:transparent;border:1.5px solid var(--ink);border-radius:4px;min-height:48px;padding:0 20px;font-weight:600}.sec:hover{background:#e6e6da}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="gl" tabindex="-1" aria-label="Flight view"></canvas><canvas id="hud" aria-hidden="true"></canvas>
+<style>
+#load{position:fixed;inset:0;background:linear-gradient(#2f74b8,#c4dbe6 58%,#0f4a55 58.2%,#0a343d);display:grid;align-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;color:#fff}#load h1{font-size:clamp(46px,9vw,92px);text-shadow:0 2px 18px #0f3a5a66}#load p{margin:0;font-size:18px}#load .bar{width:min(420px,80vw);height:8px;background:#ffffff40;border-radius:4px;overflow:hidden}#lb{height:100%;width:0;background:#fff}
+</style>
+<div id="load"><h1>Malabar Skies</h1><p id="lt" role="status">Loading Kerala</p><div class="bar"><div id="lb"></div></div></div>
+<style>
+#menu{position:fixed;inset:0;display:flex;pointer-events:none}#menu form{pointer-events:auto;width:min(470px,100%);height:100%;background:var(--paper);display:flex;flex-direction:column}
+#menu .in{overflow-y:auto;flex:1;padding:22px 24px 14px}#menu h1{font-size:46px;color:var(--sea)}#menu .in>p{margin:6px 0 14px;color:var(--soft)}
+fieldset{border:0;margin:0 0 14px;padding:0}legend{font-weight:600;padding:0;margin-bottom:6px}.o{display:flex;flex-wrap:wrap;gap:6px}.o button{border:1.5px solid var(--line);background:#fff;border-radius:4px;min-height:44px;padding:6px 13px;text-align:left}.o button b{font-weight:600;display:block}.o button span{font-size:14px;color:var(--soft)}.o button:hover{border-color:var(--sea)}.o [aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}.o [aria-pressed=true] span{color:#cfe5e4}#oC button{flex:1;padding:10px 14px}#oC b{font:800 25px/1.1 "Saira Condensed",sans-serif}
+.nt{margin:7px 0 0;font-size:15px;color:var(--soft)}.ck{display:flex;gap:20px;flex-wrap:wrap}.ck label{display:flex;gap:8px;align-items:center;min-height:44px}.ck input{width:20px;height:20px;accent-color:var(--sea)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}.ks{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px;margin:0}.ks dt{font-weight:600}.ks dd{margin:0}.cr{font-size:13px;color:var(--soft);line-height:1.5}
+#menu .ft{padding:12px 24px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#go{width:100%}
+@media(max-width:900px){#menu{align-items:flex-end}#menu form{width:100%;height:66%}#menu .in{padding:16px 16px 8px}#menu h1{font-size:36px}#menu .ft{padding:10px 16px calc(12px + env(safe-area-inset-bottom))}}
+</style>
+<div id="menu" hidden><form onsubmit="return false"><div class="in"><h1>Malabar Skies</h1><p>Fly the Kerala coast at true scale, from Kochi harbour to Kannur.</p>
+<fieldset><legend>Aircraft</legend><div class="o" id="oC"></div></fieldset>
+<fieldset><legend>Mission</legend><div class="o" id="oM"></div><p class="nt" id="mD"></p></fieldset>
+<fieldset id="bW"><legend>Start from</legend><div class="o" id="oB"></div></fieldset>
+<fieldset><legend>Weather</legend><div class="o" id="oS"></div></fieldset>
+<fieldset><legend>Rules</legend><div class="o" id="oR"></div><p class="nt" id="rD"></p></fieldset>
+<div class="ck"><label><input type="checkbox" id="aS"> Flight assist</label><label><input type="checkbox" id="aA"> Sound</label></div>
+<p class="nt tk">The left stick flies and steers on the ground. Drag the lever on the right for throttle; its red zone is the afterburner. Fire uses the weapon named above it. Bluetooth keyboards and gamepads work too.</p><details class="kb"><summary>Keyboard controls</summary><dl class="ks"><dt>W S A D / arrows</dt><dd>Nose down, up, roll left, right</dd><dt>Shift, Z</dt><dd>Throttle up, down</dd><dt>Q, E</dt><dd>Rudder and ground steering</dd><dt>B, G, V</dt><dd>Brakes, landing gear, flaps</dd><dt>1, 2, 3</dt><dd>Gun, Astra, BrahMos</dd><dt>Mouse</dt><dd>Throttle lever, Fire and all on-screen buttons</dd><dt>Space, M</dt><dd>Fire gun, fire missile</dd><dt>T, K, X</dt><dd>Next target, Agni strike, flares</dd><dt>N, O, J</dt><dd>Next airfield, autopilot, time warp</dd><dt>C, Y, L, P</dt><dd>Camera, map, place names, pause</dd></dl><p class="nt">Gamepads work too: left stick flies, triggers set throttle.</p></details>
+<details><summary>What is real here</summary><p class="cr">Terrain: NASA SRTM elevation. Central Kochi roads, water and 17,000 building outlines: © OpenStreetMap contributors, ODbL. Runway positions: OurAirports. Land colours, building heights and towns outside central Kochi are generated. Aircraft, weapons and INS Vikrant are simplified models, and the ship's position is invented. The raiders are fictional.</p></details>
+</div><div class="ft"><p id="off" role="status"></p><button class="cta" id="go" type="button">Fly</button></div></form></div>
+<style>
+.fly{position:fixed;color:#e9fff0;text-shadow:0 1px 3px #001a12;pointer-events:none}body:has(#menu:not([hidden])) .fly,body:has(#end:not([hidden])) .fly,body:has(#load:not([hidden])) .fly{display:none}
+#bl{left:14px;bottom:14px;display:flex;gap:14px;align-items:flex-end}#rw{position:relative;width:150px;height:150px}#radar{width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 2px #dff5e8cc}#rg{position:absolute;right:-4px;bottom:0;font-size:13px}
+#wp{display:grid;gap:3px;width:172px;pointer-events:auto}#wp button{display:flex;justify-content:space-between;background:#0b2c2c8c;border:1px solid transparent;border-radius:3px;padding:3px 9px;min-height:30px;align-items:center;color:inherit}#wp b{font-weight:500}#wp span{font-weight:700}#wp .on{border-color:#c9ffd9;background:#0f4a55d9}#wp .off{opacity:.5}
+#tl{left:14px;top:12px;font-weight:600;max-width:36vw}#tr{right:12px;top:10px;display:flex;gap:6px;pointer-events:auto}#tr button{background:#0b2c2c8c;border:0;border-radius:4px;color:#fff;min-height:44px;padding:0 14px}
+@media(max-width:620px){#rw,#radar{width:92px;height:92px}#bl{bottom:auto!important;top:140px!important;left:10px}#wp{display:none}}
+</style>
+<div class="fly" id="tl"><span id="ob"></span></div><div class="fly" id="tr"><button id="bM" type="button">Map</button><button id="bP" type="button">Pause</button></div>
+<div class="fly" id="bl"><div id="rw"><canvas id="radar" width="300" height="300" aria-label="Radar map"></canvas><span id="rg"></span></div><div id="wp"></div></div>
+<style>
+#touch{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 2px #001a12}#touch>*{pointer-events:auto;touch-action:none}#touch button{border:0;color:#fff;font-weight:600;padding:0;background:#0b2c2ca6;text-shadow:inherit}
+#stick{display:none;position:absolute;left:max(30px,env(safe-area-inset-left));bottom:34px;width:190px;height:190px;border-radius:50%;background:#0b2c2c66;border:2px solid #dff5e8aa;place-items:center}#stick i{width:38%;height:38%;border-radius:50%;background:#f6f4eccc}.tch #stick{display:grid}
+#lever{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:34px;width:66px;height:300px;border-radius:8px;background:#0b2c2ca6;border:2px solid #dff5e8aa;cursor:ns-resize}#lever .ab{position:absolute;inset:0 0 auto;height:15%;background:#e2502c80;border-radius:6px 6px 0 0;font-size:13px;font-weight:600;display:grid;place-items:center}#lf{position:absolute;left:0;right:0;bottom:0;height:0;background:#c9ffd955;border-radius:0 0 6px 6px}#lf.on{background:#ff8a4d99}
+#lh{position:absolute;left:-9px;right:-9px;height:30px;margin-bottom:-15px;bottom:0;border-radius:5px;background:#f6f4ec;color:var(--ink);text-shadow:none;display:grid;place-items:center;font-weight:700;font-size:15px;box-shadow:0 2px 6px #0007}#lever u{position:absolute;bottom:-24px;left:-10px;right:-10px;text-align:center;font-size:14px;text-decoration:none}
+#fire{position:absolute;right:calc(max(22px,env(safe-area-inset-right)) + 92px);bottom:34px;width:132px;height:132px;border-radius:50%;background:#e2502cd9!important;border:4px solid #ffffffb0!important;display:grid;place-content:center;line-height:1.1}#fire b{font-size:27px;font-weight:700;display:block}#fire span{font-size:14px}#fire:active{background:#a83115!important}#fire.lock{border-color:#ffe08a!important;box-shadow:0 0 0 7px #ffe08a66}#fire.dry{opacity:.55}
+#wn{position:absolute;right:calc(max(22px,env(safe-area-inset-right)) + 92px);bottom:180px;width:132px;height:50px;border-radius:5px;font-size:16px}#tg,#fl{position:absolute;width:78px;height:78px;border-radius:50%;font-size:15px}#tg{right:calc(max(22px,env(safe-area-inset-right)) + 238px);bottom:124px}#fl{right:calc(max(22px,env(safe-area-inset-right)) + 238px);bottom:34px}#fl b{display:block;line-height:1}
+#strip{position:absolute;left:356px;right:350px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none!important}.tch #strip{left:236px}#strip button{pointer-events:auto;width:60px;height:48px;border-radius:5px;font-size:14px}#strip .on{background:#f6f4ece6;color:var(--ink);text-shadow:none}
+.tch #bl{bottom:auto;top:56px}.tch #wp button{min-height:40px}.tk{display:none}.tch .tk{display:block}.tch .dlg .kb{display:none}
+@media(max-width:999px){#wp{display:none!important}#bl{bottom:auto;top:56px}#stick{width:138px;height:138px;left:max(14px,env(safe-area-inset-left));bottom:30px}#lever{width:52px;height:220px;right:max(16px,env(safe-area-inset-right))}#fire,#wn{right:78px;width:104px}#fire{height:104px}#fire b{font-size:22px}#wn{bottom:148px;height:44px;font-size:14px}#tg,#fl{width:60px;height:60px;right:190px;font-size:13px}#tg{bottom:104px}#strip{left:14px;right:262px}.tch #strip{left:162px}#strip button{width:54px;height:44px;font-size:13px}}
+@media(max-width:700px){#strip,.tch #strip{left:8px;right:8px;bottom:272px}#strip button{width:calc(20% - 6px)}#tg,#fl{width:52px;height:52px;right:188px}}
+</style>
+<div id="touch" hidden><div id="stick"><i></i></div><div id="strip"></div>
+<button type="button" id="tg" data-k="KeyT">Target</button><button type="button" id="fl" data-k="KeyX">Flares<b id="fc"></b></button><button type="button" id="wn" aria-label="Next weapon"></button>
+<button type="button" id="fire"><b>Fire</b><span id="fa"></span></button>
+<div id="lever" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lf"></div><div class="ab">Burner</div><div id="lh">0%</div><u>Throttle</u></div></div>
+<style>
+.dlg{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0a2d3480}.dlg>div{background:var(--paper);border-radius:6px;padding:26px 28px;width:min(460px,100%);max-height:100%;overflow:auto}.dlg h2{font-size:40px;color:var(--sea)}.dlg p{margin:8px 0 16px}.row{display:flex;gap:10px;flex-wrap:wrap}.row .cta{flex:1}#eL{border-top:1px solid var(--line);margin-bottom:20px}#eL div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}#eL b{text-align:right}
+#map>div{width:auto;padding:16px}#mapc{display:block;max-width:100%;height:auto;border-radius:3px}#mapn{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;max-width:520px}#mapn button{border:1.5px solid var(--line);background:#fff;border-radius:4px;min-height:44px;padding:0 13px}#mapn .on{background:var(--sea);color:#fff}
+</style>
+<div class="dlg" id="end" role="dialog" aria-labelledby="eT" hidden><div><h2 id="eT"></h2><p id="eD"></p><div id="eL"></div><div class="row"><button class="cta" id="again" type="button">Fly again</button><button class="sec" id="toMenu" type="button">Menu</button></div></div></div>
+<div class="dlg" id="pause" role="dialog" aria-label="Paused" hidden><div><h2>Paused</h2><p class="kb">Keys: W S A D fly, Shift and Z throttle, B brakes, G gear, V flaps, T target, 1 2 3 weapon, M missile, Space gun, X flares, K Agni, O autopilot, J time warp, N next airfield, C camera, Y map.</p><div class="row"><button class="cta" id="resume" type="button">Resume</button><button class="sec" id="restart" type="button">Restart</button><button class="sec" id="quit" type="button">Menu</button></div></div></div>
+<div class="dlg" id="map" role="dialog" aria-label="Map" hidden><div id="mapb"><canvas id="mapc"></canvas><div id="mapn"></div><div class="row" style="margin-top:10px"><button class="sec" id="mapx" type="button">Close map</button></div></div></div>
+<style>
+#menu .in{padding-top:max(22px,calc(env(safe-area-inset-top) + 8px))}#tl{top:max(12px,calc(env(safe-area-inset-top) + 4px))}#tr{top:max(10px,calc(env(safe-area-inset-top) + 4px))}.tch #bl{top:max(56px,calc(env(safe-area-inset-top) + 40px))}#off{margin:0 0 10px;font-size:15px;color:var(--soft)}
+</style>
+<script>{
+  // offline copy: everything is stored on first visit, then the game starts without a network
+  const p=document.getElementById('off'),home=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches,tip=home?'':' Tap Share, then Add to Home Screen, to play it as an app.';
+  if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{p.textContent='Offline play is not available in this browser.'});p.textContent='Saving a copy for offline play. Keep this open.';
+    navigator.serviceWorker.ready.then(()=>{p.textContent='Ready to play offline.'+tip;navigator.storage?.persist?.().catch(()=>{})})}
+}</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
