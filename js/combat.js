@@ -27,9 +27,10 @@ const LOOK=(m,d)=>m.quaternion.setFromUnitVectors(Z,t3.copy(d).normalize());
 function steer(d,to,max){const a=d.angleTo(to);if(a<1e-4)return;const k=Math.min(1,max/a);d.lerp(to,k<1?Math.sin(k*a)/(Math.sin(k*a)+Math.sin((1-k)*a)):1).normalize()}
 
 export class Combat{
-  constructor(fx,g){this.fx=fx;this.g=g;this.en=[];this.ms=[];this.bul=[];this.flares=[];this.agni=null;this.sel=null;
+  constructor(fx,g){this.fx=fx;this.g=g;this.en=[];this.ms=[];this.bul=[];this.flares=[];this.ag=[];this.sel=null;
     const G=new T.BufferGeometry;this.bp=new Float32Array(400*6);G.setAttribute('position',new T.BufferAttribute(this.bp,3));this.bl=new T.LineSegments(G,new T.LineBasicMaterial({color:'#ffd58a',transparent:true,opacity:.95,fog:false}));this.bl.frustumCulled=false;scene.add(this.bl)}
-  clear(){for(const e of[...this.en,...this.ms])scene.remove(e.m);this.en=[];this.ms=[];this.bul=[];this.flares=[];this.agni=null;this.sel=null}
+  clear(){for(const e of[...this.en,...this.ms,...this.ag])if(e.m)scene.remove(e.m);this.en=[];this.ms=[];this.bul=[];this.flares=[];this.ag=[];this.sel=null}
+  get agni(){return this.ag[0]||null}
   spawn(kind,x,y,z,o={}){const air=kind=='bandit',M=air?bandit():{G:kind=='platform'?platform():boat(kind)};const e={kind,air,m:M.G,parts:M.parts,p:V(x,y,z),d:V(o.dx??1,0,o.dz??0).normalize(),v:air?230:kind=='corvette'?13:kind=='platform'?0:24+R()*5,hp:{bandit:60,boat:70,corvette:220,platform:500}[kind],cd:6+R()*8,gun:R()*2,tgt:o.tgt,name:{bandit:'Raider jet',boat:'Attack boat',corvette:'Missile corvette',platform:'Raider sea base'}[kind],ph:R()*9,roll:0,st:0};
     if(air)for(const[f]of M.parts.flames)f.uniforms.k.value=.7;scene.add(e.m);this.en.push(e);if(!this.sel)this.sel=e;return e}
   cycle(pl){const c=this.en.filter(e=>!e.dead).map(e=>[e,pl.f.angleTo(t1.copy(e.p).sub(pl.pos))+e.p.distanceTo(pl.pos)/60000]).sort((a,b)=>a[1]-b[1]);if(!c.length)return this.sel=null;const i=c.findIndex(q=>q[0]==this.sel);this.sel=c[(i+1)%c.length][0]}
@@ -37,8 +38,8 @@ export class Combat{
   gunFire(pl,dt){this.gt=(this.gt||0)-dt;while(this.gt<=0){this.gt+=.045;const d=pl.f.clone().add(t1.set(R()-.5,R()-.5,R()-.5).multiplyScalar(.006));const p=pl.pos.clone().addScaledVector(pl.f,8).addScaledVector(pl.r,.9);this.bul.push({p,v:d.multiplyScalar(1050).add(pl.vel),l:2.4,me:true});this.fx.add(p,pl.vel,1.6,.5,.06,[1,.8,.4],1,1);this.g.sound('gun')}}
   fire(w,pl,from){const e=this.sel;const m=missileModel(w);const s={astra:[1100,42,20,11,100],brahmos:[960,20,140,26,340]}[w];const o={w,m,p:from.clone(),d:pl.f.clone(),v:pl.V,vmax:s[0],turn:s[1],l:s[2],prox:s[3],dmg:s[4],e,me:true,t:0};LOOK(m,o.d);scene.add(m);this.ms.push(o);this.g.sound('launch');return o}
   enemyFire(e,pl){const m=missileModel('sam');const d=t1.copy(pl.pos).sub(e.p).normalize().clone();if(!e.air)d.y+=.35;const o={w:'sam',m,p:e.p.clone().add(V(0,e.air?-2:8,0)),d:d.normalize(),v:e.air?300:120,vmax:680,turn:19,l:13,prox:12,dmg:38,e:null,me:false,t:0};scene.add(m);this.ms.push(o);this.g.warn('Missile launch');return o}
-  callAgni(){const e=this.sel;this.agni={at:e.p.clone().addScaledVector(e.vel||O,32),t:32,e};}
-  hit(e,dmg,by){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;this.fx.boom(e.p,e.kind=='platform'?7:e.kind=='corvette'?3.4:e.air?1.3:1.8,!e.air);this.g.sound('boom',e.p);this.g.killed(e,by);if(e.air){e.fall=8}else e.sink=e.kind=='boat'?9:26;if(this.sel==e)this.sel=null}else if(dmg>10)this.fx.boom(e.p,.6)}
+  callAgni(){const e=this.sel;this.ag.push({at:e.p.clone(),t:15,e})}
+  hit(e,dmg,by){if(!e||e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;this.fx.boom(e.p,e.kind=='platform'?7:e.kind=='corvette'?3.4:e.air?1.3:1.8,!e.air);this.g.sound('boom',e.p);this.g.killed(e,by);if(e.air){e.fall=8}else e.sink=e.kind=='boat'?9:26;if(this.sel==e)this.sel=null}else if(dmg>10)this.fx.boom(e.p,.6)}
   blast(p,r,d,by){for(const e of this.en){const q=e.p.distanceTo(p);if(q<r)this.hit(e,d*(1-q/r*.6),by)}}
   update(dt,pl,alive){
     const fx=this.fx;
@@ -65,7 +66,7 @@ export class Combat{
     // missiles
     for(const m of this.ms){m.t+=dt;m.l-=dt;m.v=Math.min(m.vmax,m.v+(m.w=='brahmos'?260:420)*dt*(m.t>.35?1:0));let tgt=null,e2;
       if(m.me){if(m.e&&!m.e.dead&&!m.fool)tgt=t1.copy(m.e.p).addScaledVector(m.e.vel||O,m.e.p.distanceTo(m.p)/m.v),e2=m.e.air||(tgt.y=m.e.kind=='platform'?30:5)}else{if(m.fool==null)for(const f of this.flares)if(f.p.distanceTo(m.p)<2600&&!f.used?.has(m)){(f.used??=new Set).add(m);if(R()<.24)m.fool=f}tgt=m.fool?t1.copy(m.fool.p):t1.copy(pl.pos).addScaledVector(pl.vel,pl.pos.distanceTo(m.p)/m.v*.9)}
-      if(m.t<.35){m.p.y-=6*dt;m.p.addScaledVector(m.d,m.v*dt)}else{if(tgt){t2.copy(tgt).sub(m.p);const D=t2.length();if(m.w=='brahmos'&&D>1500){const h=Math.max(16,groundH(m.p.x+m.d.x*900,m.p.z+m.d.z*900)+40);t2.y=0;t2.normalize();t2.y=clamp((h-m.p.y)/2800,-.45,.4)}steer(m.d,t2.normalize(),m.turn*9.81/m.v*dt*(m.w=='brahmos'?1.6:1))}m.p.addScaledVector(m.d,m.v*dt)}
+      if(m.t<.35){m.p.y-=6*dt;m.p.addScaledVector(m.d,m.v*dt)}else{if(tgt){t2.copy(tgt).sub(m.p);const D=t2.length();if(m.w=='brahmos'&&D>1500&&!(m.e&&m.e.air)){const h=Math.max(16,groundH(m.p.x+m.d.x*900,m.p.z+m.d.z*900)+40);t2.y=0;t2.normalize();t2.y=clamp((h-m.p.y)/2800,-.45,.4)}steer(m.d,t2.normalize(),(m.w=='brahmos'&&m.e?.air?42:m.turn)*9.81/m.v*dt*(m.w=='brahmos'?1.6:1))}m.p.addScaledVector(m.d,m.v*dt)}
       m.m.position.copy(m.p);LOOK(m.m,m.d);const big=m.w=='brahmos';if(m.t>.3){const n=Math.min(5,Math.ceil(m.v*dt/9));for(let i=0;i<n;i++)fx.add(t2.copy(m.p).addScaledVector(m.d,-m.v*dt*i/n-(big?4:2)),t3.set((R()-.5)*3,0,(R()-.5)*3),big?2.4:1.3,big?13:7,big?4.5:3,[.86,.86,.85],.42,0,.5);fx.add(t2.copy(m.p).addScaledVector(m.d,big?-5:-2.4),t3.copy(m.d).multiplyScalar(m.v),big?5:2.4,1,.05,[1,.75,.4],1,1)}
       let d2=1e9;if(m.me&&m.e&&!m.e.dead&&m.t>.4)d2=m.p.distanceTo(m.e.p);else if(!m.me&&!m.fool)d2=m.p.distanceTo(pl.pos);const step=m.v*dt;
       if(d2<m.prox+step*.6){m.dead=true;if(m.me){fx.boom(m.p,big?2.4:.9,big);this.g.sound('boom',m.p);this.hit(m.e,m.dmg,m.w);if(big)this.blast(m.p,90,120,m.w)}else{fx.boom(m.p,.9);this.g.sound('boom',m.p);if(alive)this.g.hurt(m.dmg,'Shot down by a missile')}}
@@ -79,8 +80,10 @@ export class Combat{
     this.bul=this.bul.filter(b=>b.l>0);this.bl.geometry.setDrawRange(0,k*2);this.bl.geometry.attributes.position.needsUpdate=true;
     for(const f of this.flares){f.l-=dt;f.v.multiplyScalar(Math.exp(-dt*.9));f.v.y-=7*dt;f.p.addScaledVector(f.v,dt);fx.add(f.p,O,4,1,.12,[1,.92,.7],1,1);if(R()<.6)fx.add(f.p,O,1.4,6,2,[.9,.9,.88],.35,0)}this.flares=this.flares.filter(f=>f.l>0);
     // Agni: arrives from inland on a steep ballistic path
-    const A=this.agni;if(A){A.t-=dt;if(A.t<9){if(!A.m){A.m=missileModel('agni');scene.add(A.m);A.d=V(-.42,-.86,.2).normalize()}A.p=A.at.clone().addScaledVector(A.d,-A.t*3400);A.m.position.copy(A.p);LOOK(A.m,A.d);for(let i=0;i<6;i++)fx.add(t2.copy(A.p).addScaledVector(A.d,-3400*dt*i/6),O,14,60,3.2,[1,.72,.46],.55,.6);fx.add(A.p,O,90,50,.1,[1,.8,.5],1,1)}
-      if(A.t<=0){scene.remove(A.m);const p=A.at.clone();p.y=5;fx.boom(p,9,true);fx.boom(p.clone().add(V(20,30,10)),7);for(let i=0;i<70;i++){const a=i/70*6.283;fx.add(p,t2.set(Math.cos(a)*170,6,Math.sin(a)*170),30,90,5,[.92,.95,.95],.6,0,.7)}this.g.sound('bigboom',p);this.blast(p,480,1200,'agni');this.agni=null;this.g.agniDone()}}
+    // It keeps tracking its target, so moving ships and jets can be hit
+    for(const A of this.ag){A.t-=dt;if(!A.e.dead&&!A.e.gone)A.at.copy(A.e.p);if(A.t<9){if(!A.m){A.m=missileModel('agni');scene.add(A.m);A.d=V(-.42,-.86,.2).normalize()}A.p=A.at.clone().addScaledVector(A.d,-Math.max(0,A.t)*3400);A.m.position.copy(A.p);LOOK(A.m,A.d);for(let i=0;i<6;i++)fx.add(t2.copy(A.p).addScaledVector(A.d,-3400*dt*i/6),O,14,60,3.2,[1,.72,.46],.55,.6);fx.add(A.p,O,90,50,.1,[1,.8,.5],1,1)}
+      if(A.t<=0){A.done=true;scene.remove(A.m);const p=A.at.clone(),air=p.y>150;if(!air)p.y=5;fx.boom(p,9,!air);fx.boom(p.clone().add(V(20,30,10)),7);for(let i=0;i<70;i++){const a=i/70*6.283;fx.add(p,t2.set(Math.cos(a)*170,air?0:6,Math.sin(a)*170),30,90,5,[.92,.95,.95],.6,0,.7)}this.g.sound('bigboom',p);this.hit(A.e,1200,'agni');this.blast(p,480,1200,'agni');this.g.agniDone()}}
+    this.ag=this.ag.filter(A=>!A.done);
   }
   flare(pl){for(let i=0;i<3;i++)this.flares.push({p:pl.pos.clone(),v:pl.vel.clone().multiplyScalar(.8).add(V((R()-.5)*60,-25,(R()-.5)*60)),l:3.2})}
 }

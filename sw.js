@@ -1,5 +1,5 @@
 // Stores the whole game on the device. Change VERSION whenever any file changes, so players get the update.
-const VERSION='malabar-025fb2ed1b';
+const VERSION='malabar-7143ade143';
 const FILES=[
  "data/bridges.json",
  "data/buildings.json",
